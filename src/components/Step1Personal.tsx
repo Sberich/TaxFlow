@@ -8,9 +8,11 @@ interface Props {
   updateData: (data: Partial<PersonalInfo>) => void;
   loadFullData: (data: TaxFormData) => void;
   resetData?: () => void;
+  apiToken: string;
+  onApiTokenChange: (token: string) => void;
 }
 
-const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => {
+const Step1Personal = ({ data, updateData, loadFullData, resetData, apiToken, onApiTokenChange }: Props) => {
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [showToast, setShowToast] = useState(false);
@@ -35,12 +37,19 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => 
       setLoadError('กรุณากรอกเลขประจำตัวผู้เสียภาษีอากรให้ครบ 13 หลัก (ตัวเลขเท่านั้น)');
       return;
     }
+    const trimmedToken = apiToken.trim();
+    if (!trimmedToken) {
+      setLoadError('กรุณากรอกรหัสผ่าน (PIN) สำหรับดึงข้อมูลก่อน');
+      return;
+    }
 
     setIsLoading(true);
     setLoadError('');
 
     try {
-      const response = await fetch(`${GAS_URL}?action=load&taxId=${encodeURIComponent(trimmedTaxId)}`);
+      const response = await fetch(
+        `${GAS_URL}?action=load&taxId=${encodeURIComponent(trimmedTaxId)}&token=${encodeURIComponent(trimmedToken)}`
+      );
       if (!response.ok) {
         throw new Error('Network error');
       }
@@ -130,6 +139,17 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => 
             </div>
           </div>
           {loadError && <p style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '0.5rem' }}>{loadError}</p>}
+          <div style={{ marginTop: '0.6rem', maxWidth: '320px' }}>
+            <label htmlFor="apiToken" className="help-text">รหัสผ่าน (PIN) สำหรับดึง/บันทึก Google Sheets</label>
+            <input
+              id="apiToken"
+              type="password"
+              autoComplete="off"
+              value={apiToken}
+              onChange={(e) => onApiTokenChange(e.target.value)}
+              placeholder="กรอกรหัสผ่านที่ตั้งไว้ใน Apps Script"
+            />
+          </div>
         </div>
 
         <div className="flex-row-mobile-col" style={{ marginBottom: '1rem' }}>

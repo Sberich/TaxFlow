@@ -5,6 +5,8 @@ import { GAS_URL } from '../config';
 interface Props {
   formData: TaxFormData;
   onChangeFilingStatus?: (status: 'แยกยื่น' | 'รวมคำนวณ') => void;
+  apiToken: string;
+  onApiTokenChange: (token: string) => void;
 }
 
 const incomeLabels: Record<string, string> = {
@@ -53,7 +55,7 @@ const formatCurrency = (amount: number): string =>
 const formatBahtPlain = (amount: number): string =>
   new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 }).format(amount);
 
-const Step4Summary = ({ formData, onChangeFilingStatus }: Props) => {
+const Step4Summary = ({ formData, onChangeFilingStatus, apiToken, onApiTokenChange }: Props) => {
   const { summary, personalInfo } = formData;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
@@ -67,13 +69,20 @@ const Step4Summary = ({ formData, onChangeFilingStatus }: Props) => {
   }).format(new Date());
 
   const handleSubmit = async () => {
+    const trimmedToken = apiToken.trim();
+    if (!trimmedToken) {
+      setSubmitStatus('error');
+      setErrorMessage('กรุณากรอกรหัสผ่าน (PIN) ก่อนบันทึกข้อมูล');
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitStatus('idle');
     setErrorMessage('');
     try {
       const response = await fetch(GAS_URL, {
         method: 'POST',
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, token: trimmedToken }),
         headers: {
           'Content-Type': 'text/plain;charset=utf-8',
         }
@@ -406,6 +415,21 @@ const Step4Summary = ({ formData, onChangeFilingStatus }: Props) => {
             ❌ เกิดข้อผิดพลาดในการบันทึกข้อมูล: {errorMessage}
           </div>
         )}
+
+        <div style={{ maxWidth: '320px', margin: '0 auto 1rem', textAlign: 'left' }}>
+          <label htmlFor="summaryApiToken" className="help-text">รหัสผ่าน (PIN) สำหรับบันทึก Google Sheets</label>
+          <input
+            id="summaryApiToken"
+            type="password"
+            autoComplete="off"
+            value={apiToken}
+            onChange={(e) => {
+              onApiTokenChange(e.target.value);
+              if (submitStatus === 'error') setSubmitStatus('idle');
+            }}
+            placeholder="กรอกรหัสผ่านที่ตั้งไว้ใน Apps Script"
+          />
+        </div>
 
         <div className="summary-actions">
           <button

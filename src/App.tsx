@@ -16,6 +16,25 @@ const STEP_LABELS: Record<number, string> = {
 
 function App() {
   const [currentStep, setCurrentStep] = useState(1);
+  const [apiToken, setApiToken] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem('taxflowApiToken') || '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (apiToken) {
+        sessionStorage.setItem('taxflowApiToken', apiToken);
+      } else {
+        sessionStorage.removeItem('taxflowApiToken');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [apiToken]);
 
   const [formData, setFormData] = useState<TaxFormData>(() => {
     try {
@@ -108,7 +127,14 @@ function App() {
 
       <div className="wizard-content">
         {currentStep === 1 && (
-          <Step1Personal data={formData.personalInfo} updateData={(data) => updateData('personalInfo', data)} loadFullData={loadFullData} resetData={resetData} />
+          <Step1Personal
+            data={formData.personalInfo}
+            updateData={(data) => updateData('personalInfo', data)}
+            loadFullData={loadFullData}
+            resetData={resetData}
+            apiToken={apiToken}
+            onApiTokenChange={setApiToken}
+          />
         )}
         {currentStep === 2 && (
           <Step2Income data={formData.incomes} updateData={(data) => updateData('incomes', data)} maritalStatus={formData.personalInfo.maritalStatus} />
@@ -120,6 +146,8 @@ function App() {
           <Step4Summary
             formData={{ ...formData, summary: computedSummary }}
             onChangeFilingStatus={(filingStatus) => updateData('personalInfo', { filingStatus })}
+            apiToken={apiToken}
+            onApiTokenChange={setApiToken}
           />
         )}
       </div>
