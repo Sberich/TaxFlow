@@ -69,10 +69,10 @@ const Step4Summary = ({ formData, onChangeFilingStatus, apiToken, onApiTokenChan
   }).format(new Date());
 
   const handleSubmit = async () => {
-    const trimmedToken = apiToken.trim();
-    if (!trimmedToken) {
+    const trimmedPin = apiToken.trim();
+    if (trimmedPin.length < 4) {
       setSubmitStatus('error');
-      setErrorMessage('กรุณากรอกรหัสผ่าน (PIN) ก่อนบันทึกข้อมูล');
+      setErrorMessage('กรุณากรอกรหัสผ่านส่วนตัว (PIN) อย่างน้อย 4 ตัวอักษร');
       return;
     }
 
@@ -82,7 +82,7 @@ const Step4Summary = ({ formData, onChangeFilingStatus, apiToken, onApiTokenChan
     try {
       const response = await fetch(GAS_URL, {
         method: 'POST',
-        body: JSON.stringify({ ...formData, token: trimmedToken }),
+        body: JSON.stringify({ ...formData, pin: trimmedPin }),
         headers: {
           'Content-Type': 'text/plain;charset=utf-8',
         }
@@ -416,8 +416,8 @@ const Step4Summary = ({ formData, onChangeFilingStatus, apiToken, onApiTokenChan
           </div>
         )}
 
-        <div style={{ maxWidth: '320px', margin: '0 auto 1rem', textAlign: 'left' }}>
-          <label htmlFor="summaryApiToken" className="help-text">รหัสผ่าน (PIN) สำหรับบันทึก Google Sheets</label>
+        <div style={{ maxWidth: '340px', margin: '0 auto 1rem', textAlign: 'left' }}>
+          <label htmlFor="summaryApiToken" className="help-text">รหัสผ่านส่วนตัว (PIN อย่างน้อย 4 ตัว)</label>
           <input
             id="summaryApiToken"
             type="password"
@@ -427,8 +427,11 @@ const Step4Summary = ({ formData, onChangeFilingStatus, apiToken, onApiTokenChan
               onApiTokenChange(e.target.value);
               if (submitStatus === 'error') setSubmitStatus('idle');
             }}
-            placeholder="กรอกรหัสผ่านที่ตั้งไว้ใน Apps Script"
+            placeholder="ตั้งเองได้เมื่อบันทึกครั้งแรก"
           />
+          <div className="help-text-sm" style={{ marginTop: '0.25rem' }}>
+            ใช้ PIN เดิมเพื่อดึงหรือแก้ไขข้อมูลของคุณในครั้งถัดไป
+          </div>
         </div>
 
         <div className="summary-actions">

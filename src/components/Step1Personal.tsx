@@ -37,9 +37,9 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData, apiToken, on
       setLoadError('กรุณากรอกเลขประจำตัวผู้เสียภาษีอากรให้ครบ 13 หลัก (ตัวเลขเท่านั้น)');
       return;
     }
-    const trimmedToken = apiToken.trim();
-    if (!trimmedToken) {
-      setLoadError('กรุณากรอกรหัสผ่าน (PIN) สำหรับดึงข้อมูลก่อน');
+    const trimmedPin = apiToken.trim();
+    if (trimmedPin.length < 4) {
+      setLoadError('กรุณากรอกรหัสผ่านส่วนตัว (PIN) อย่างน้อย 4 ตัวอักษร');
       return;
     }
 
@@ -48,7 +48,7 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData, apiToken, on
 
     try {
       const response = await fetch(
-        `${GAS_URL}?action=load&taxId=${encodeURIComponent(trimmedTaxId)}&token=${encodeURIComponent(trimmedToken)}`
+        `${GAS_URL}?action=load&taxId=${encodeURIComponent(trimmedTaxId)}&pin=${encodeURIComponent(trimmedPin)}`
       );
       if (!response.ok) {
         throw new Error('Network error');
@@ -139,16 +139,19 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData, apiToken, on
             </div>
           </div>
           {loadError && <p style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '0.5rem' }}>{loadError}</p>}
-          <div style={{ marginTop: '0.6rem', maxWidth: '320px' }}>
-            <label htmlFor="apiToken" className="help-text">รหัสผ่าน (PIN) สำหรับดึง/บันทึก Google Sheets</label>
+          <div style={{ marginTop: '0.6rem', maxWidth: '340px' }}>
+            <label htmlFor="apiToken" className="help-text">รหัสผ่านส่วนตัว (PIN อย่างน้อย 4 ตัว)</label>
             <input
               id="apiToken"
               type="password"
               autoComplete="off"
               value={apiToken}
               onChange={(e) => onApiTokenChange(e.target.value)}
-              placeholder="กรอกรหัสผ่านที่ตั้งไว้ใน Apps Script"
+              placeholder="ตั้งเองได้เมื่อบันทึกครั้งแรก"
             />
+            <div className="help-text-sm" style={{ marginTop: '0.25rem' }}>
+              แต่ละคนใช้ PIN ของตัวเองแยกจากคนอื่น (ล็อกคู่กับเลข 13 หลัก)
+            </div>
           </div>
         </div>
 
