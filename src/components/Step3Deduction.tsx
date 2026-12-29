@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Deductions } from '../types';
 import Tooltip from './Tooltip';
+import NumericInput from './NumericInput';
 
 interface Props {
   data: Deductions;
@@ -34,29 +35,23 @@ const Step3Deduction = ({ data, updateData, maritalStatus }: Props) => {
       <div className="flex-row-mobile-col">
         <div style={{ flex: 1 }}>
           <label htmlFor={taxpayerId} className="help-text">ผู้มีเงินได้</label>
-          <input 
+          <NumericInput
             id={taxpayerId}
-            type="number" 
-            min="0"
-            step="any"
-            value={data.taxpayer[field] ?? (isPersonalAllowance ? 60000 : '')} 
-            onChange={e => handleUpdate('taxpayer', field, e.target.value as any)} 
-            style={{ width: '100%' }}
-            disabled={isPersonalAllowance} 
+            value={data.taxpayer[field] ?? (isPersonalAllowance ? 60000 : 0)}
+            onChange={(val) => handleUpdate('taxpayer', field, val)}
+            disabled={isPersonalAllowance}
+            showZero={isPersonalAllowance}
           />
         </div>
         
         {showSpouse && (
           <div style={{ flex: 1 }}>
             <label htmlFor={spouseId} className="help-text">คู่สมรส</label>
-            <input 
+            <NumericInput
               id={spouseId}
-              type="number" 
-              min="0"
-              step="any"
-              value={data.spouse[field] ?? ''} 
-              onChange={e => handleUpdate('spouse', field, e.target.value as any)} 
-              style={{ width: '100%' }}
+              value={data.spouse[field] ?? 0}
+              onChange={(val) => handleUpdate('spouse', field, val)}
+              showZero={isPersonalAllowance}
             />
           </div>
         )}
@@ -110,7 +105,7 @@ const Step3Deduction = ({ data, updateData, maritalStatus }: Props) => {
         'เงินสมทบกองทุนประกันสังคม', 
         'socialSecurity', 
         'ตามที่จ่ายจริง', 
-        'หักได้ตามจำนวนเงินที่จ่ายจริง แต่ไม่เกินเพดานที่กฎหมายกำหนดในแต่ละปีภาษี (ปกติคือ 5% ของค่าจ้างสูงสุด 15,000 บาท = เดือนละ 750 บาท หรือ 9,000 บาทต่อปี)'
+        'หักได้ตามจำนวนเงินที่จ่ายจริง แต่ไม่เกินเพดานที่กฎหมายกำหนดในแต่ละปีภาษี (ขึ้นอยู่กับฐานค่าจ้างสูงสุดของสำนักงานประกันสังคมในปีภาษีนั้นๆ)'
       )}
       {renderInput(
         'เบี้ยประกันชีวิตทั่วไป', 
@@ -145,14 +140,20 @@ const Step3Deduction = ({ data, updateData, maritalStatus }: Props) => {
       {renderInput(
         'SSF (กองทุนรวมเพื่อการออม)', 
         'ssf',
-        '',
-        'หักได้สูงสุด 30% ของเงินได้พึงประเมิน แต่ไม่เกิน 200,000 บาท (และต้องถือครองไม่น้อยกว่า 10 ปีเต็ม)'
+        '(ใช้ได้ถึงปีภาษี 2567)',
+        'หักได้สูงสุด 30% ของเงินได้พึงประเมิน แต่ไม่เกิน 200,000 บาท (ต้องถือครองไม่น้อยกว่า 10 ปีเต็ม — สิทธิลดหย่อนนี้ใช้ได้ถึงปีภาษี 2567)'
       )}
       {renderInput(
         'Thai ESG', 
         'thaiEsg',
         '',
         'หักลดหย่อนได้สูงสุด 30% ของเงินได้พึงประเมิน สูงสุดไม่เกิน 300,000 บาท (และต้องถือครองไม่น้อยกว่า 5 ปีนับจากวันที่ซื้อ - ตามประกาศกฎหมายอัปเดตล่าสุด)'
+      )}
+      {renderInput(
+        'Thai ESGX (เงินลงทุนใหม่ ปี 2568)',
+        'thaiEsgX',
+        'สูงสุด 30% ไม่เกิน 300,000',
+        'กองทุนรวมไทยเพื่อความยั่งยืนแบบพิเศษ (เงินลงทุนใหม่) แยกวงเงินจาก Thai ESG ปกติ และไม่นับรวมในกลุ่มเกษียณ 500,000 บาท'
       )}
 
       <h3 className="section-title" style={{ fontSize: '1.1rem', color: 'var(--primary-color)', marginTop: '2rem', marginBottom: '1rem' }}>มาตรการกระตุ้นเศรษฐกิจและการกุศล</h3>
@@ -169,14 +170,22 @@ const Step3Deduction = ({ data, updateData, maritalStatus }: Props) => {
         'หักได้ตามจริงสูงสุดตามเพดานที่รัฐกำหนดในปีภาษีนั้นๆ (เช่น 50,000 บาท) ต้องใช้ใบกำกับภาษีเต็มรูปหรือใบรับอิเล็กทรอนิกส์ (e-Tax Invoice/e-Receipt)'
       )}
       {renderInput(
-        'เงินบริจาค', 
+        'เงินบริจาคการศึกษา / กีฬา / รพ.รัฐ (ลดหย่อน 2 เท่า)',
+        'educationDonations',
+        'กรอกยอดที่จ่ายจริง ระบบคูณ 2 ให้อัตโนมัติ (ไม่เกิน 10%)',
+        'บริจาคผ่านระบบ e-Donation เพื่อสนับสนุนการศึกษา กีฬา พัฒนาสังคม หรือโรงพยาบาลรัฐ หักลดหย่อนได้ 2 เท่าของยอดจ่ายจริง แต่ไม่เกิน 10% ของเงินได้หลังหักค่าใช้จ่ายและค่าลดหย่อนอื่นๆ'
+      )}
+      {renderInput(
+        'เงินบริจาคทั่วไป',
         'donations',
-        'พรรคการเมือง/สถานศึกษา/ทั่วไป',
-        <ul>
-          <li style={{marginBottom:'0.25rem'}}>**พรรคการเมือง:** หักได้ตามจริง สูงสุด 10,000 บาท</li>
-          <li style={{marginBottom:'0.25rem'}}>**บริจาคสนับสนุนการศึกษา/พยาบาล (e-Donation):** หักได้ 2 เท่าของที่จ่ายจริง แต่ไม่เกิน 10% ของเงินได้หลังหักค่าใช้จ่ายและค่าลดหย่อนอื่นๆ</li>
-          <li>**บริจาคทั่วไป:** หักได้ตามจริง แต่ไม่เกิน 10% ของเงินได้หลังหักค่าใช้จ่ายและค่าลดหย่อนอื่นๆ</li>
-        </ul>
+        'ตามจริง ไม่เกิน 10%',
+        'เงินบริจาคเพื่อการกุศลทั่วไป (มูลนิธิ วัด สภากาชาด ฯลฯ) หักได้ตามจริง แต่ไม่เกิน 10% ของเงินได้หลังหักค่าใช้จ่ายและค่าลดหย่อนอื่นๆ (คำนวณต่อจากบริจาค 2 เท่า)'
+      )}
+      {renderInput(
+        'เงินบริจาคพรรคการเมือง',
+        'politicalDonation',
+        'สูงสุด 10,000 บาท (ไม่รวมในเพดาน 10%)',
+        'เงินบริจาคให้แก่พรรคการเมือง หักลดหย่อนได้ตามจำนวนที่บริจาคจริง แต่ไม่เกิน 10,000 บาท และไม่นับรวมในเพดานเงินบริจาค 10%'
       )}
 
     </div>

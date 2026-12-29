@@ -79,11 +79,6 @@ p {
   color: var(--text-muted);
 }
 
-.help-text {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
 .help-text-sm {
   font-size: 0.75rem;
   color: var(--text-muted);
@@ -128,7 +123,7 @@ input[type="number"],
 input[type="date"],
 select {
   width: 100%;
-  padding: 0.25rem 0.5rem;
+  padding: 0.55rem 0.75rem;
   font-family: inherit;
   font-size: 0.95rem;
   color: var(--text-main);
@@ -148,6 +143,9 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+  font-family: inherit;
+  text-align: left;
   padding: 0.7rem 1rem;
   background-color: #f8fafc;
   border: 1.5px solid #cbd5e1;
@@ -165,7 +163,9 @@ select {
   background-color: #f1f5f9;
 }
 
-.custom-select-trigger.open {
+.custom-select-trigger.open,
+.custom-select-trigger:focus-visible {
+  outline: none;
   border-color: var(--primary-color);
   box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.15);
   background-color: #fff;
@@ -214,7 +214,8 @@ select {
   transition: all 0.2s ease;
 }
 
-.custom-select-option:hover {
+.custom-select-option:hover,
+.custom-select-option.active {
   background-color: #f8fafc;
   color: var(--primary-color);
 }
@@ -292,6 +293,340 @@ input:focus {
   background-color: #f8fafc;
 }
 
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Cap Notice Box */
+.cap-notice-box {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 0.85rem;
+  color: #92400e;
+}
+
+.cap-notice-title {
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.cap-notice-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.5;
+}
+
+/* Quick-fill Lump-Sum Expense Buttons (Step 2) */
+.quick-fill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.quick-fill-btn {
+  padding: 0.25rem 0.6rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--primary-color);
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.quick-fill-btn:hover:not(:disabled) {
+  background-color: #dbeafe;
+  border-color: var(--primary-color);
+}
+
+.quick-fill-btn:disabled {
+  color: #94a3b8;
+  background-color: #f8fafc;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+}
+
+/* Tax Optimizer Card (Step 4) */
+.optimizer-card {
+  margin: 1rem 0 2rem;
+  padding: 1.25rem;
+  background: #f0fdfa;
+  border: 1.5px solid #99f6e4;
+  border-radius: 12px;
+}
+
+.optimizer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.optimizer-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--primary-color);
+}
+
+.optimizer-badge {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #0f766e;
+  background-color: #ccfbf1;
+  border-radius: 9999px;
+}
+
+.optimizer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0.75rem;
+}
+
+.optimizer-option {
+  position: relative;
+  padding: 0.9rem 1rem;
+  background-color: #ffffff;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+}
+
+.optimizer-option.recommended {
+  border: 2px solid var(--secondary-color);
+  box-shadow: var(--shadow-sm);
+}
+
+.optimizer-amount {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0.2rem 0;
+}
+
+.optimizer-current-tag {
+  display: inline-block;
+  margin-top: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--primary-color);
+  background-color: #eff6ff;
+  border-radius: 9999px;
+}
+
+/* Tax Metrics & Section 48(2) Alert */
+.tax-metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.metric-pill {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+  color: var(--text-main);
+  background-color: #f1f5f9;
+  border: 1px solid var(--card-border);
+  border-radius: 9999px;
+}
+
+.metric-pill.warning {
+  color: #92400e;
+  background-color: #fef3c7;
+  border-color: #fde68a;
+  font-weight: 600;
+}
+
+.method-alert-box {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  color: #92400e;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+}
+
+/* Tax Bracket Visualizer */
+.bracket-section {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--card-border);
+}
+
+.bracket-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  margin-bottom: 0.65rem;
+}
+
+.bracket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.bracket-row {
+  display: grid;
+  grid-template-columns: 125px 40px 1fr 76px;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.bracket-row.inactive {
+  color: #94a3b8;
+}
+
+.bracket-row.active {
+  color: var(--text-main);
+  font-weight: 500;
+}
+
+.bracket-rate {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bracket-bar-track {
+  height: 10px;
+  background-color: #e2e8f0;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.bracket-bar-fill {
+  height: 100%;
+  background-color: var(--primary-color);
+  border-radius: 9999px;
+  transition: width 0.3s ease;
+}
+
+.bracket-tax {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-box {
+  margin-top: 0.9rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #1e3a8a;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+}
+
+.insight-box.warning {
+  color: #92400e;
+  background-color: #fffbeb;
+  border-color: #fde68a;
+}
+
+/* Summary Action Buttons */
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.summary-actions .btn {
+  min-width: 210px;
+  padding: 0.85rem 1.25rem;
+  font-size: 1rem;
+}
+
+/* Print-Only Header */
+.print-only-header {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .bracket-row {
+    grid-template-columns: 105px 34px 1fr 64px;
+    gap: 0.35rem;
+    font-size: 0.74rem;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .glass-card {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .wizard-header,
+  .wizard-actions,
+  .no-print,
+  .toast-notification,
+  .tooltip-container {
+    display: none !important;
+  }
+
+  .print-only-header {
+    display: block;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid var(--primary-color);
+  }
+
+  .print-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 0.4rem;
+  }
+
+  .print-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.25rem 1rem;
+    font-size: 0.85rem;
+    color: var(--text-main);
+  }
+
+  .summary-card-block,
+  .optimizer-card,
+  .bracket-section,
+  .cap-notice-box {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+  }
+}
+
 /* Wizard Steps */
 .wizard-header {
   display: flex;
@@ -317,6 +652,8 @@ input:focus {
   background: white;
   width: 32px;
   height: 32px;
+  padding: 0;
+  font-family: inherit;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -324,7 +661,13 @@ input:focus {
   font-weight: 600;
   color: var(--text-muted);
   border: 2px solid #e2e8f0;
+  cursor: pointer;
   transition: all 0.3s;
+}
+
+.step-indicator:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.2);
 }
 
 .step-indicator.active {

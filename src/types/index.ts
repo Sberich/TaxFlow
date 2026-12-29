@@ -58,17 +58,38 @@ export interface DeductionDetails {
   ssf: number;
   rmf: number;
   thaiEsg: number;
+  thaiEsgX: number; // Thai ESGX (เงินลงทุนใหม่ สูงสุด 30% ไม่เกิน 300,000 บาท)
   socialSecurity: number;
 
   // อื่นๆ
   homeLoanInterest: number;
-  donations: number;
+  educationDonations: number; // บริจาคการศึกษา/กีฬา/รพ.รัฐ (e-Donation หักได้ 2 เท่า)
+  donations: number; // บริจาคทั่วไป
+  politicalDonation: number; // บริจาคพรรคการเมือง (สูงสุด 10,000 บาท)
   easyEReceipt: number;
 }
 
 export interface Deductions {
   taxpayer: DeductionDetails;
   spouse: DeductionDetails;
+}
+
+export interface TaxBracketItem {
+  label: string;
+  min: number;
+  max: number | null;
+  rate: number;
+  taxableAmount: number;
+  taxAmount: number;
+}
+
+export interface TaxComparison {
+  separateTaxCalculated: number;
+  combinedTaxCalculated: number;
+  separateTotalTax: number;
+  combinedTotalTax: number;
+  recommended: 'แยกยื่น' | 'รวมคำนวณ' | 'เท่ากัน';
+  savings: number;
 }
 
 export interface IndividualTaxSummary {
@@ -80,12 +101,22 @@ export interface IndividualTaxSummary {
   taxCalculated: number;
   withholdingTax: number;
   totalTax: number; // ภาษีที่ต้องชำระเพิ่มเติม หรือ (ชำระไว้เกิน)
+  capNotices?: string[];
+  progressiveTax?: number;
+  minimumTax05?: number;
+  taxMethod?: 'progressive' | 'minimum_0_5';
+  non40_1Income?: number;
+  marginalRate?: number;
+  effectiveRate?: number;
+  brackets?: TaxBracketItem[];
+  topBracketExcess?: number;
 }
 
 export interface TaxSummary {
   taxpayer: IndividualTaxSummary;
-  spouse?: IndividualTaxSummary; // มีค่าเมื่อแยกยื่น
+  spouse?: IndividualTaxSummary; // มีค่าเมื่อสมรส
   combined?: IndividualTaxSummary; // มีค่าเมื่อรวมคำนวณ
+  comparison?: TaxComparison; // มีค่าเมื่อสมรส
 }
 
 export interface TaxFormData {

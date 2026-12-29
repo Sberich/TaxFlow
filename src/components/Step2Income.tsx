@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import type { Incomes } from '../types';
+import type { Incomes, IncomeDetails } from '../types';
 import Tooltip from './Tooltip';
+import NumericInput from './NumericInput';
 
 interface Props {
   data: Incomes;
@@ -8,10 +9,21 @@ interface Props {
   maritalStatus: string;
 }
 
+interface QuickRateOption {
+  label: string;
+  rate: number;
+  cap?: number;
+}
+
+interface QuickRateConfig {
+  sourceField: keyof IncomeDetails;
+  rates: QuickRateOption[];
+}
+
 const Step2Income = ({ data, updateData, maritalStatus }: Props) => {
   const showSpouse = maritalStatus === 'สมรส';
 
-  const handleUpdate = (person: 'taxpayer' | 'spouse', field: string, value: number) => {
+  const handleUpdate = (person: 'taxpayer' | 'spouse', field: keyof IncomeDetails, value: number) => {
     updateData({
       [person]: {
         ...data[person],
@@ -20,48 +32,72 @@ const Step2Income = ({ data, updateData, maritalStatus }: Props) => {
     });
   };
 
-  const renderInput = (label: string, field: keyof typeof data.taxpayer, subtext?: string, tooltipText?: ReactNode) => {
+  const renderQuickFill = (person: 'taxpayer' | 'spouse', field: keyof IncomeDetails, quickRate: QuickRateConfig) => {
+    const sourceIncome = Number(data[person][quickRate.sourceField]) || 0;
+    return (
+      <div className="quick-fill-row">
+        {quickRate.rates.map((opt) => {
+          const calculated = Math.round(Math.min(sourceIncome * opt.rate, opt.cap ?? Infinity) * 100) / 100;
+          return (
+            <button
+              key={opt.label}
+              type="button"
+              className="quick-fill-btn"
+              disabled={sourceIncome <= 0}
+              title={sourceIncome > 0 ? `กรอก ${calculated.toLocaleString('th-TH')} บาท` : 'กรุณากรอกรายได้ข้อนี้ก่อน'}
+              onClick={() => handleUpdate(person, field, calculated)}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderInput = (
+    label: string,
+    field: keyof IncomeDetails,
+    subtext?: string,
+    tooltipText?: ReactNode,
+    quickRate?: QuickRateConfig
+  ) => {
     const taxpayerId = `taxpayer-${field}`;
     const spouseId = `spouse-${field}`;
     return (
-    <div style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--card-border)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
-        <div className="input-label" style={{ margin: 0 }}>{label}</div>
-        {tooltipText && <Tooltip text={tooltipText} />}
-        {subtext && <span className="help-text-sm margin-left">{subtext}</span>}
-      </div>
-      
-      <div className="flex-row-mobile-col">
-        <div style={{ flex: 1 }}>
-          <label htmlFor={taxpayerId} className="help-text">ผู้มีเงินได้</label>
-          <input 
-            id={taxpayerId}
-            type="number" 
-            min="0"
-            step="any"
-            value={data.taxpayer[field] ?? ''} 
-            onChange={e => handleUpdate('taxpayer', field, e.target.value as any)} 
-            style={{ width: '100%' }}
-          />
+      <div style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--card-border)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
+          <div className="input-label" style={{ margin: 0 }}>{label}</div>
+          {tooltipText && <Tooltip text={tooltipText} />}
+          {subtext && <span className="help-text-sm margin-left">{subtext}</span>}
         </div>
         
-        {showSpouse && (
-          <div style={{ flex: 1 }}>
-            <label htmlFor={spouseId} className="help-text">คู่สมรส</label>
-            <input 
-              id={spouseId}
-              type="number" 
-              min="0"
-              step="any"
-              value={data.spouse[field] ?? ''} 
-              onChange={e => handleUpdate('spouse', field, e.target.value as any)} 
-              style={{ width: '100%' }}
+        <div className="flex-row-mobile-col" style={{ alignItems: 'flex-start' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <label htmlFor={taxpayerId} className="help-text">ผู้มีเงินได้</label>
+            <NumericInput
+              id={taxpayerId}
+              value={data.taxpayer[field] ?? 0}
+              onChange={(val) => handleUpdate('taxpayer', field, val)}
             />
+            {quickRate && renderQuickFill('taxpayer', field, quickRate)}
           </div>
-        )}
+          
+          {showSpouse && (
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <label htmlFor={spouseId} className="help-text">คู่สมรส</label>
+              <NumericInput
+                id={spouseId}
+                value={data.spouse[field] ?? 0}
+                onChange={(val) => handleUpdate('spouse', field, val)}
+              />
+              {quickRate && renderQuickFill('spouse', field, quickRate)}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
-  )};
+    );
+  };
 
   return (
     <div>
@@ -89,7 +125,16 @@ const Step2Income = ({ data, updateData, maritalStatus }: Props) => {
         '',
         'เงินได้ประเภทค่าแห่งกู๊ดวิลล์ ค่าแห่งลิขสิทธิ์ สิทธิบัตร เครื่องหมายการค้า หรือสิทธิอย่างอื่น เงินปี หรือเงินได้มีลักษณะเป็นเงินรายปี (หักค่าใช้จ่ายได้ 50% ไม่เกิน 1 แสนบาท หรือหักตามจริง)'
       )}
-      {renderInput('หักค่าใช้จ่าย 40(3)', 'expense40_3', 'ตามจริง หรือ 50% ไม่เกิน 1 แสน')}
+      {renderInput(
+        'หักค่าใช้จ่าย 40(3)',
+        'expense40_3',
+        'ตามจริง หรือ 50% ไม่เกิน 1 แสน',
+        undefined,
+        {
+          sourceField: 'section40_3',
+          rates: [{ label: 'เหมา 50% (สูงสุด 1 แสน)', rate: 0.5, cap: 100000 }],
+        }
+      )}
 
       {renderInput(
         'มาตรา 40(4) ดอกเบี้ย เงินปันผล คริปโตฯ', 
@@ -104,6 +149,20 @@ const Step2Income = ({ data, updateData, maritalStatus }: Props) => {
         '',
         'เงินได้จากการให้เช่าทรัพย์สิน (บ้าน ที่ดิน รถยนต์ ฯลฯ) รวมถึงการผิดสัญญาเช่าซื้อ หักค่าใช้จ่ายแบบเหมาได้ 10-30% ขึ้นอยู่กับประเภททรัพย์สิน หรือหักตามจริง'
       )}
+      {renderInput(
+        'หักค่าใช้จ่าย 40(5)',
+        'expense40_5',
+        'หักเหมา 10% - 30% หรือตามจริง',
+        undefined,
+        {
+          sourceField: 'section40_5',
+          rates: [
+            { label: '10%', rate: 0.1 },
+            { label: '20%', rate: 0.2 },
+            { label: '30%', rate: 0.3 },
+          ],
+        }
+      )}
       
       {renderInput(
         'มาตรา 40(6) วิชาชีพอิสระ (หมอ, ทนาย, วิศวะ)', 
@@ -111,7 +170,19 @@ const Step2Income = ({ data, updateData, maritalStatus }: Props) => {
         '',
         'เงินได้จากวิชาชีพอิสระ คือ วิชากฎหมาย การประกอบโรคศิลปะ วิศวกรรม สถาปัตยกรรม การบัญชี ประณีตศิลปกรรม (ประกอบโรคศิลปะหักเหมา 60% วิชาชีพอื่นหักเหมา 30% หรือหักตามจริง)'
       )}
-      {renderInput('หักค่าใช้จ่าย 40(6)', 'expense40_6', 'หักเหมา 30% หรือ 60%')}
+      {renderInput(
+        'หักค่าใช้จ่าย 40(6)',
+        'expense40_6',
+        'หักเหมา 30% หรือ 60%',
+        undefined,
+        {
+          sourceField: 'section40_6',
+          rates: [
+            { label: '30% (ทั่วไป)', rate: 0.3 },
+            { label: '60% (แพทย์)', rate: 0.6 },
+          ],
+        }
+      )}
       
       {renderInput(
         'มาตรา 40(7) รับเหมา (ผู้รับเหมาจัดหาสัมภาระ)', 
@@ -119,7 +190,16 @@ const Step2Income = ({ data, updateData, maritalStatus }: Props) => {
         '',
         'เงินได้จากการรับเหมาที่ผู้รับเหมาต้องลงทุนด้วยการจัดหาสัมภาระในส่วนสำคัญนอกจากเครื่องมือ (เช่น รับเหมาก่อสร้าง) หักค่าใช้จ่ายเหมา 60% หรือหักตามจริง'
       )}
-      {renderInput('หักค่าใช้จ่าย 40(7)', 'expense40_7', 'หักเหมา 60% หรือตามจริง')}
+      {renderInput(
+        'หักค่าใช้จ่าย 40(7)',
+        'expense40_7',
+        'หักเหมา 60% หรือตามจริง',
+        undefined,
+        {
+          sourceField: 'section40_7',
+          rates: [{ label: 'เหมา 60%', rate: 0.6 }],
+        }
+      )}
       
       {renderInput(
         'มาตรา 40(8) ธุรกิจ การพาณิชย์ อื่นๆ', 
@@ -127,7 +207,16 @@ const Step2Income = ({ data, updateData, maritalStatus }: Props) => {
         '',
         'เงินได้จากการธุรกิจ การพาณิชย์ การเกษตร การอุตสาหกรรม การขนส่ง การขายอสังหาริมทรัพย์ หรือการอื่นใดที่ไม่เข้า 40(1) ถึง 40(7) (หักค่าใช้จ่ายเหมา 60% หรือหักตามจริง ขึ้นอยู่กับประเภทกิจการ)'
       )}
-      {renderInput('หักค่าใช้จ่าย 40(8)', 'expense40_8', 'หักเหมา 60% หรือตามจริง')}
+      {renderInput(
+        'หักค่าใช้จ่าย 40(8)',
+        'expense40_8',
+        'หักเหมา 60% หรือตามจริง',
+        undefined,
+        {
+          sourceField: 'section40_8',
+          rates: [{ label: 'เหมา 60%', rate: 0.6 }],
+        }
+      )}
 
       <h3 className="section-title" style={{ fontSize: '1.1rem', color: 'var(--primary-color)', marginTop: '2rem' }}>ภาษีที่ชำระไว้แล้ว</h3>
       {renderInput(

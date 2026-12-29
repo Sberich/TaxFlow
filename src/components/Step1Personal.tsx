@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { PersonalInfo, TaxFormData } from '../types';
+import { GAS_URL } from '../config';
 import CustomSelect from './CustomSelect';
 
 interface Props {
@@ -9,38 +10,53 @@ interface Props {
   resetData?: () => void;
 }
 
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbwnxmQ5QlniGO86E4AiequcErIpI8KmUCYjeq1hEEcjoytWfgqOvKGlAaEbKIA6bBAtlw/exec';
-
 const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => {
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [showToast, setShowToast] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleLoadData = async () => {
-    if (!data.taxId) {
+    const trimmedTaxId = data.taxId.trim();
+    if (!trimmedTaxId) {
       setLoadError('กรุณากรอกเลขประจำตัวผู้เสียภาษีอากรก่อน');
       return;
     }
-    
+    if (!/^\d{13}$/.test(trimmedTaxId)) {
+      setLoadError('กรุณากรอกเลขประจำตัวผู้เสียภาษีอากรให้ครบ 13 หลัก (ตัวเลขเท่านั้น)');
+      return;
+    }
+
     setIsLoading(true);
     setLoadError('');
 
     try {
-      const response = await fetch(`${GAS_URL}?action=load&taxId=${data.taxId}`);
+      const response = await fetch(`${GAS_URL}?action=load&taxId=${encodeURIComponent(trimmedTaxId)}`);
       if (!response.ok) {
         throw new Error('Network error');
       }
-      
+
       const result = await response.json();
       if (result.status === 'success' && result.data) {
         loadFullData(result.data);
         setShowToast(true);
-        setTimeout(() => setShowToast(false), 3000); // ซ่อนหลังจาก 3 วินาที
+        if (toastTimerRef.current !== null) {
+          window.clearTimeout(toastTimerRef.current);
+        }
+        toastTimerRef.current = window.setTimeout(() => setShowToast(false), 3000);
       } else {
         setLoadError(result.message || 'ไม่พบข้อมูล');
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
       setLoadError('เกิดข้อผิดพลาดในการดึงข้อมูล');
     } finally {
@@ -58,10 +74,11 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => 
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <input 
               id="taxId"
-              type="text" 
+              type="text"
+              inputMode="numeric"
               maxLength={13}
               value={data.taxId} 
-              onChange={e => updateData({ taxId: e.target.value })} 
+              onChange={e => updateData({ taxId: e.target.value.replace(/\D/g, '') })} 
               placeholder="13 หลัก"
               style={{ flex: '1 1 200px', maxWidth: '100%' }}
             />
@@ -69,6 +86,7 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => 
               {!confirmClear ? (
                 <>
                   <button 
+                    type="button"
                     className="btn btn-secondary" 
                     style={{ flex: 1, whiteSpace: 'nowrap' }}
                     onClick={handleLoadData}
@@ -78,6 +96,7 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => 
                   </button>
                   {resetData && (
                     <button 
+                      type="button"
                       className="btn btn-secondary" 
                       style={{ color: '#ef4444', borderColor: '#fca5a5', background: '#fef2f2', whiteSpace: 'nowrap' }}
                       onClick={() => setConfirmClear(true)}
@@ -91,6 +110,7 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => 
                 <div style={{ display: 'flex', gap: '0.5rem', flex: 1, alignItems: 'center', background: '#fff', padding: '0.25rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                   <span style={{ fontSize: '0.85rem', color: '#64748b', margin: '0 0.5rem' }}>แน่ใจนะ?</span>
                   <button 
+                    type="button"
                     className="btn btn-primary" 
                     style={{ background: '#ef4444', whiteSpace: 'nowrap', padding: '0.4rem 0.75rem', fontSize: '0.85rem' }}
                     onClick={() => { if(resetData) resetData(); setConfirmClear(false); }}
@@ -98,6 +118,7 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => 
                     ล้างเลย
                   </button>
                   <button 
+                    type="button"
                     className="btn btn-secondary" 
                     style={{ whiteSpace: 'nowrap', padding: '0.4rem 0.75rem', fontSize: '0.85rem', border: 'none' }}
                     onClick={() => setConfirmClear(false)}
@@ -150,7 +171,14 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => 
           <CustomSelect 
             id="maritalStatus"
             value={data.maritalStatus} 
-            onChange={(value) => updateData({ maritalStatus: value as any })}
+            onChange={(value) => {
+              const nextStatus = value as PersonalInfo['maritalStatus'];
+              if (nextStatus === 'สมรส') {
+                updateData({ maritalStatus: nextStatus });
+              } else {
+                updateData({ maritalStatus: nextStatus, filingStatus: 'แยกยื่น' });
+              }
+            }}
             options={[
               { value: "โสด", label: "โสด" },
               { value: "สมรส", label: "สมรส" },
@@ -165,7 +193,7 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => 
             <CustomSelect 
               id="filingStatus"
               value={data.filingStatus} 
-              onChange={(value) => updateData({ filingStatus: value as any })}
+              onChange={(value) => updateData({ filingStatus: value as PersonalInfo['filingStatus'] })}
               options={[
                 { value: "แยกยื่น", label: "แยกยื่น" },
                 { value: "รวมคำนวณ", label: "ยื่นรวม" }
@@ -183,10 +211,11 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => 
               <label htmlFor="spouseTaxId" className="input-label">เลขประจำตัวผู้เสียภาษีอากร (คู่สมรส)</label>
               <input 
                 id="spouseTaxId"
-                type="text" 
+                type="text"
+                inputMode="numeric"
                 maxLength={13}
                 value={data.spouseTaxId || ''} 
-                onChange={e => updateData({ spouseTaxId: e.target.value })} 
+                onChange={e => updateData({ spouseTaxId: e.target.value.replace(/\D/g, '') })} 
               />
             </div>
             <div className="flex-row-mobile-col">
@@ -240,10 +269,11 @@ const Step1Personal = ({ data, updateData, loadFullData, resetData }: Props) => 
             <label htmlFor="politicalPartyCode" className="input-label">รหัสพรรคการเมือง</label>
             <input 
               id="politicalPartyCode"
-              type="text" 
+              type="text"
+              inputMode="numeric"
               maxLength={3}
               value={data.politicalPartyCode || ''} 
-              onChange={e => updateData({ politicalPartyCode: e.target.value })} 
+              onChange={e => updateData({ politicalPartyCode: e.target.value.replace(/\D/g, '') })} 
               placeholder="000"
             />
           </div>
